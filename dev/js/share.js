@@ -115,7 +115,7 @@ function sharedPage() {
     ${v.odd.includes('hero') || v.odd.includes('map') ? `<p class="notice">${L('この版にない英雄かマップが入っています。読み込み直すと出ることがあります。', 'It has a hero or map this version does not know. Reloading may help.')}</p>` : ''}
     ${v.teams.map((f, i) => { const m = mapOf(f.map), foe = Object.keys(f.foe).length || f.foeArt, cut = foe ? 0 : Math.max(0, Math.min(...m.ally.map(x => POS[x].r)) * 78 - 4); return `<section class="team">
       <div class="row">${many || seated(f.mode) ? `<b class="seat num">${f.no + 1}</b>` : ''}<div class="grow"><h2>${esc(f.name || m.name)}</h2>${f.name ? `<small class="muted">${esc(m.name)}</small>` : ''}</div>${f.art ? `<b class="art">${artTag(f.art)}</b>` : ''}</div>
-      ${boardSVG(f, { top: cut, noArt: !foe })}${codeChip(f, '#' + i)}</section>`; }).join('')}
+      ${sideCap(f.turn, 'turnshared', i)}${boardSVG(f, { top: cut, noArt: !foe })}${codeChip(f, '#' + i)}</section>`; }).join('')}
     ${owned() ? '' : firstNote()}${installed ? '' : `<p class="small muted">${L('ホーム画面のアプリに残すときは、リンクをコピーして、アプリの「保存編成」にある「リンクを開く」に貼ってください。', 'To keep it in the home screen app, copy the link, then use "Open a link" under Saved teams in the app.')}</p>`}</div>
     <div class="dock pair"><button type="button" class="btn" data-a="tab" data-v="auto">${L('閉じる', 'Close')}</button><button type="button" class="btn main" data-a="keepshared">${svg('mark', 18)}${L('自分の保存に入れる', 'Save to mine')}</button></div>`;
 }
@@ -169,6 +169,7 @@ const linkAct = {
   copylink: () => copy(view.url, L('リンクをコピーしました', 'Link copied')),
   linkform: id => linkSheet([id ? formOf(id) : db.draft]),
   linkset: set => linkSheet(db.saved.filter(f => f.set === set).sort(byNo)),
+  turnshared: i => { const f = shared.teams[+i]; f.turn = !f.turn; render(); },
   linkplan: () => linkSheet(result.plans[result.show].teams.map((t, i) => formFrom(t, i))),
   keepshared: keepShared, pastelink: pasteLink,
   readlink: () => { const r = openInvite($('#inlink').value) || openStage($('#inlink').value) || openPack($('#inlink').value); if (!r) return toast(L('AFK Tacticaのリンクではないようです', 'This is not an AFK Tactica link')); shared = r; show('shared'); close(); },

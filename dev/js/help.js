@@ -4,6 +4,7 @@ const info = (k, t = '') => `<button type="button" class="i" data-a="help" data-
 const dot = (fill, stroke = fill) => `<svg width="40" height="44" viewBox="-20 -22 40 44" aria-hidden="true"><polygon points="${hex(0, 0, 19)}" fill="${fill}" stroke="${stroke}" stroke-width="2.5"/></svg>`;
 const glyph = n => `<span class="gl">${svg(n, 28)}</span>`;
 const pill = (t, r) => `<b class="pill" data-r="${r}">${t}</b>`;
+const TURNHELP = [glyph('turn'), L('反転', 'Flip'), L('相手側から見た向きに回します。番号と前後の関係は変わりません。', 'Turns the board to the enemy\'s side. Numbers, front and back stay the same.')];
 const HELP = {
   heroes: [L('英雄情報', 'Heroes'), () => [
     [glyph('person'), L('一覧', 'List'), L('名前、勢力、職業、特徴で探せます。いくつでも選べて、ブライトとサポートなら、両方に当てはまる英雄が出ます。タップすると、基礎情報、スキル、頂上リーグの記録が出ます。', 'Search by name, faction, class or traits. Pick as many as you like: Wilder plus Support shows heroes that are both. Tap a hero for the basics, skills and Supreme League record.')],
@@ -49,7 +50,7 @@ const HELP = {
     [glyph('camera'), L('スクショ', 'Screenshot'), L('相手の欄を開くと、戦った後の結果の画面から、英雄、ランク、武器、残響をまとめて入れられます。「戦闘」を押す前の画面なら、人数と勢力を読めます。', 'Inside the enemy screen, a result screen fills in heroes, ranks, weapons and the artifact. A screen before the battle shows how many enemies there are and their factions.')]]],
   side: [L('攻めと防衛', 'Attack and defense'), () => [
     [glyph('sword'), L('攻め', 'Attack'), L('相手を見て攻めるときの編成です。入れた相手に勝ちやすい順に出します。', 'For when you attack. Teams most likely to beat the enemy you entered come first.')],
-    [glyph('jshield'), L('防衛', 'Defense'), L('攻めてくる相手が、こちらの並びを見て一番有利な当て方を選ぶ、と見て計算します。どの当て方でも崩れにくい編成が上に出ます。相手は入れなくて大丈夫です。', 'Assumes the attacker sees your teams and picks the best way to match up. Teams that hold up against any matchup come first. You do not need to enter an enemy.')],
+    [glyph('jshield'), L('防衛', 'Defense'), L('攻めてくる相手が、こちらの並びを見て一番有利な当て方を選ぶ、と見て計算します。どの当て方でも崩れにくい編成が上に出ます。相手は入れなくて大丈夫です。配置の図は、ゲームの防衛の画面に合わせて、相手側からの向きで出ます。', 'Assumes the attacker sees your teams and picks the best way to match up. Teams that hold up against any matchup come first. You do not need to enter an enemy. Boards are shown from the enemy side, like the defense screen in the game.')],
     [ring(.35, '', 'even'), L('守り切る見込み', 'Chance to hold'), L('相手が選べるぶん、攻めより低い数字になります。攻めの数字とは比べず、案どうしを比べるのに使ってください。', 'It is lower than in attack because the attacker gets to choose. Use it to compare plans, not against attack numbers.')],
     ['', '', L('相手の手持ちは、頂上リーグの記録でよく使われた編成から作った仮のものです。防衛の勝敗の記録はありません。', 'The attackers are made up from teams often used in Supreme League records. There are no records of defense battles.')]]],
   peak: [L('頂上リーグの相手', 'Supreme League enemies'), () => [
@@ -77,6 +78,7 @@ const HELP = {
     ['', '', `<span class="jobs">${jobRow()}</span><span class="jobs two">${facRow()}</span>`]]],
   place: [L('配置', 'Placement'), () => [
     [dot('#5a77b8', '#a9c0f5'), L('番号', 'Numbers'), L('味方のマスを左下から数えた番号です。前は右上、後ろは左下です。', 'Your tiles, counted from the lower left. Front is upper right, back is lower left.')],
+    TURNHELP,
     [`<span class="row">${glyph('ghost')}${glyph('wedge')}</span>`, L('黒いマス', 'Black tiles'), L('幻霊や楔です。同じ勢力が3人そろうと置けます。楔はセレスチアルとカタストロフを合わせて3人です。通常アリーナでは使えません。', 'Phantimals and wedges. They need three heroes of one faction. Wedges need three in total from Celestial and Hypogean. Not available in Arena.')],
     ['<b class="gl gold">▶</b>', L('金の矢印', 'Gold arrow'), L('幻霊の印が付く見込みの英雄を指します。', 'Points at the hero the phantimal is likely to mark.')],
     ['', '', L('配置は、職業と相性から出した目安です。ゲームで印を確かめてください。', 'The placement is a guide based on class and synergy. Please check the marks in the game.')]]],
@@ -113,6 +115,7 @@ const HELP = {
   board: [L('マップ', 'Board'), () => [
     [glyph('tap'), L('置く、動かす', 'Place and move'), L('空いたマスをタップして英雄を選びます。置いた英雄をタップしてから別のマスをタップすると、動かすか入れ替えます。', 'Tap an empty tile to choose a hero. Tap a placed hero, then another tile, to move or swap.')],
     [dot('#5a77b8', '#a9c0f5'), L('明るいマス', 'Light tiles'), L('味方のマスです。番号は左下から数えます。前は右上です。', 'Your tiles, numbered from the lower left. Front is upper right.')],
+    TURNHELP,
     [dot('#c2546a', '#f79bab'), L('赤いマス', 'Red tiles'), L('敵のマスです。相手の英雄も置けます。', 'Enemy tiles. You can place enemy heroes too.')],
     ['<b class="gl gold">★</b>', L('強化マス', 'Buff tile'), L('置いた英雄が強くなるマスです。', 'A hero placed here gets a boost.')],
     ['<b class="gl gold">▶</b>', L('金の矢印', 'Gold arrow'), L('幻霊の印が付く見込みの英雄を指します。', 'Points at the hero the phantimal is likely to mark.')],
@@ -140,6 +143,7 @@ const HELP = {
     [glyph('tap'), L('塗る', 'Paint'), L('種類を選んでからマスをタップします。もう一度タップすると消えます。', 'Choose a type, then tap tiles. Tap again to erase.')],
     [glyph('swap'), L('反対側も同じ形', 'Mirror'), L('味方を塗ると、敵の側にも同じ形ができます。', 'Painting your side also paints the same shape for the enemy.')]]],
   form: [L('保存した編成', 'Saved team'), () => [
+    TURNHELP,
     [glyph('board'), L('マップで開く', 'Open'), L('マップに戻して、並びを変えられます。元の編成も残したいときは、別の編成として保存してください。', 'Puts it back on the board so you can change it. To keep the original too, save it as a new team.')],
     [glyph('swap'), L('保存している場所', 'Where it is kept'), L('遊ぶ場所や、セットの中の番号を変えられます。', 'Change the mode, the set or the team number.')],
     [glyph('copy'), L('ゲームのコード', 'Game code'), L('ゲームで「コード生成」を押して出た8文字を貼っておけます。タップでコピーできます。並びを変えたら、ゲームで作り直してください。', 'Paste the 8-character code the game makes for you, then tap to copy it. If you change the layout, make a new code in the game.')],

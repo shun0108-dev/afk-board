@@ -29,7 +29,7 @@ const heroCount = side => new Set(Object.values(side).filter(id => !isSpirit(id)
 
 /* ---------- 保存 ---------- */
 const KEY = PRE + '.v1';
-const newDraft = map => ({ id: null, name: '', note: '', map, ally: {}, foe: {}, art: '', foeArt: '', mode: '', set: '', no: 0, setName: '', code: '', codeOf: '', spare: null });
+const newDraft = map => ({ id: null, name: '', note: '', map, ally: {}, foe: {}, art: '', foeArt: '', mode: '', set: '', no: 0, setName: '', code: '', codeOf: '', spare: null, turn: false });
 const db = { saved: [], maps: [], recent: [], draft: null, backupAt: 0, roster: {}, rosterAt: 0, rosterV: 3, auto: null, looks: [], app: VERSION, tour: '', votes: {}, sent: '', clears: [], groups: [], me: '', kept: { roster: {}, saved: [] } };
 let storageOk = true;
 function load() {
@@ -63,7 +63,7 @@ function store() {
   catch { storageOk = false; toast(L('保存できませんでした。空き容量かプライベートブラウズを確かめてください', 'Could not save. Check free space or private browsing')); return false; }
 }
 const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
-const core = f => ({ id: f.id ?? null, name: f.name, note: f.note, map: f.map, ally: { ...f.ally }, foe: { ...f.foe }, art: f.art, foeArt: f.foeArt, mode: f.mode, set: f.set, no: f.no, setName: f.setName, code: f.code || '', codeOf: f.codeOf || '', spare: f.spare || null });
+const core = f => ({ id: f.id ?? null, name: f.name, note: f.note, map: f.map, ally: { ...f.ally }, foe: { ...f.foe }, art: f.art, foeArt: f.foeArt, mode: f.mode, set: f.set, no: f.no, setName: f.setName, code: f.code || '', codeOf: f.codeOf || '', spare: f.spare || null, turn: !!f.turn });
 /* 通常アリーナでは、幻霊とシーズンの残響を使えない。前に入れた分は消さずに spare へ預け、ほかの遊び方に移したときに空いている所へ戻す */
 const plain = f => f.mode === 'arena';
 const offArena = f => ['ally', 'foe'].some(k => Object.values(f[k]).some(isSpirit)) || ['art', 'foeArt'].some(k => f[k] && !BASEART.includes(f[k]));
@@ -104,7 +104,7 @@ function cleanForm(f, maps) {
   return fitMode({
     id: okId(f.id) ? f.id : uid(), name: str(f.name, 60), note: str(f.note, 2000), map: f.map,
     ...placed, foe: side(f.foe), foeArt: art(f.foeArt), code, codeOf: code && (str(f.codeOf, 900) || sig(placed)),
-    mode: mode || (lost ? 'other' : ''), ...(lost && { modeWas: lost }), set: okId(f.set) ? f.set : '', no: [0, 1, 2, 3, 4].includes(f.no) ? f.no : 0, setName: str(f.setName, 40), updatedAt: +f.updatedAt || 0, ...(kept && { spare: kept }),
+    mode: mode || (lost ? 'other' : ''), ...(lost && { modeWas: lost }), set: okId(f.set) ? f.set : '', no: [0, 1, 2, 3, 4].includes(f.no) ? f.no : 0, setName: str(f.setName, 40), updatedAt: +f.updatedAt || 0, ...(kept && { spare: kept }), ...(f.turn === true && { turn: true }),
     battles: (Array.isArray(f.battles) ? f.battles : []).filter(b => b && ['w', 'l', 'd'].includes(b.res)).map(b => ({ id: okId(b.id) ? b.id : uid(), res: b.res, date: /^\d{4}-\d\d-\d\d$/.test(b.date) ? b.date : today(), who: str(b.who, 60), memo: str(b.memo, 1000) })),
   });
 }
@@ -156,13 +156,18 @@ function markTarget(f, side, t) {
 const tileName = (n, spirit) => spirit ? (SPLIT[n] || n).replace('|', LANG === 'en' ? ' ' : '') : wide(n) > (LANG === 'en' ? 5 : 6) && /[＆& ]/.test(n) ? n.split(/\s*[＆& ]\s*/)[0] : n;
 /* 顔の切り抜きの名前。1つの画面にマップがいくつあっても重ならないようにする */
 let clipNo = 0;
+/* 反転は見せ方だけ。盤面を半回転して相手側から見た向きにする。マスの番号、前後の関係、保存する中身は変わらない */
+const seen = (t, turn) => { const [x, y] = XY(t); return turn ? [630 - x, 728 - y] : [x, y]; };
+const turnBtn = (act, v = '') => `<button type="button" class="wipe all turn" data-a="${act}" data-v="${v}">${svg('turn', 16)}${L('反転', 'Flip')}</button>`;
+/* 配置の見出し。相手側から見た向きのときは、そうと分かるように書く */
+const sideCap = (turn, act, v = '', help = '') => `<div class="cap"><b>${L('配置', 'Placement')}</b>${help}${turn ? `<small class="muted">${L('相手側からの向き', 'Enemy side view')}</small>` : ''}${turnBtn(act, v)}</div>`;
 const clipOf = t => `f${clipNo}-${t}`;
 function boardSVG(f, o = {}) {
   clipNo++;
-  const m = o.map || mapOf(f.map), buff = buffTiles(m), out = [], over = [], sel = o.sel;
+  const m = o.map || mapOf(f.map), buff = buffTiles(m), out = [], over = [], sel = o.sel, turn = o.turn ?? !!f.turn;
   const fr = sel ? step(sel.t, DIR.front, sel.side) : null, bk = sel ? step(sel.t, DIR.back, sel.side) : null;
   for (const t of [...TILES, 'A1', 'A2']) {
-    const [cx, cy] = XY(t), tap = o.tap ? ` data-t="${t}" role="button" tabindex="0"` : '';
+    const [cx, cy] = seen(t, turn), tap = o.tap ? ` data-t="${t}" role="button" tabindex="0"` : '';
     if (typeof t === 'string') {
       if (o.mini || o.noArt) continue;
       const a = t === 'A1' ? f.art : f.foeArt;
@@ -204,7 +209,7 @@ function boardSVG(f, o = {}) {
   if (!o.mini) for (const side of ['ally', 'foe']) for (const t of Object.keys(f[side]).map(Number)) {
     const n = markTarget(f, side, t);
     if (!n) continue;
-    const [ax, ay] = XY(t), [bx, by] = XY(n), D = Math.hypot(bx - ax, by - ay), ux = (bx - ax) / D, uy = (by - ay) / D, mx = (ax + bx) / 2, my = (ay + by) / 2;
+    const [ax, ay] = seen(t, turn), [bx, by] = seen(n, turn), D = Math.hypot(bx - ax, by - ay), ux = (bx - ax) / D, uy = (by - ay) / D, mx = (ax + bx) / 2, my = (ay + by) / 2;
     const q = (a, b) => (mx + ux * a - uy * b).toFixed(1) + ',' + (my + uy * a + ux * b).toFixed(1);
     const arrow = `<polygon points="${q(13, 0)} ${q(-9, 10)} ${q(-9, -10)}" fill="#ffcf6b" stroke="#12162a" stroke-width="3" pointer-events="none"/>`;
     out.push(arrow); over.push(arrow);
@@ -212,21 +217,21 @@ function boardSVG(f, o = {}) {
   const top = o.top || 0, body = (o.over ? over : out).join('');
   if (o.inner) return body;
   const floor = o.edit || o.tap || !o.mini ? '' : ' mini';
-  return `<svg class="board${floor}" viewBox="0 ${top} 630 ${728 - top}" ${FONT}${o.tap ? ` role="group" aria-label="${L('マップ', 'Board')}"` : ' aria-hidden="true"'}>${body}</svg>`;
+  return `<svg class="board${floor}" viewBox="0 ${turn ? 0 : top} 630 ${728 - top}" ${FONT}${o.tap ? ` role="group" aria-label="${L('マップ', 'Board')}"` : ' aria-hidden="true"'}>${body}</svg>`;
 }
 
 /* 書き出し用の1枚 */
 function exportSVG(f) {
   const m = mapOf(f.map), withFoe = Object.keys(f.foe).length || f.foeArt, W = 1080, k = 1040 / 630;
-  const top = withFoe ? 0 : Math.max(0, Math.min(...m.ally.map(t => POS[t].r)) * 78 - 6), head = 170, H = Math.round(head + (728 - top) * k + 24);
+  const top = withFoe ? 0 : Math.max(0, Math.min(...m.ally.map(t => POS[t].r)) * 78 - 6), y0 = f.turn ? 0 : top, head = 170, H = Math.round(head + (728 - top) * k + 24);
   const t = (s, x, y, size, fill, extra = '') => `<text x="${x}" y="${y}" font-size="${size}" fill="${fill}" ${extra}>${esc(s)}</text>`;
   const title = titleOf(f), fit = wide(title) * 50 > 850 ? 'textLength="850" lengthAdjust="spacingAndGlyphs"' : '';
   return { W, H, svg: `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" ${FONT}><rect width="${W}" height="${H}" fill="#f4f5f9"/><rect y="${head - 14}" width="${W}" height="${H}" fill="#272d42"/>`
     + t(title, 36, 76, 50, '#1c2033', `font-weight="700" ${fit}`) + t([m.name, f.art && artName(f.art)].filter(Boolean).join('　'), 36, 132, 32, '#626c82')
-    + t(L('前方 ↗', 'Front ↗'), 1044, 72, 32, '#14805a', 'text-anchor="end" font-weight="600"')
-    + `<g transform="translate(20 ${head - top * k}) scale(${k})"><clipPath id="c"><rect x="0" y="${top}" width="630" height="728"/></clipPath><g clip-path="url(#c)">${boardSVG(f, { inner: true, bare: true })}</g></g></svg>`,
-    over: `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" ${FONT}><g transform="translate(20 ${head - top * k}) scale(${k})">${boardSVG(f, { inner: true, bare: true, over: true })}</g></svg>`,
-    at: t => { const [x, y] = XY(t); return [20 + x * k, head - top * k + y * k, k]; } };
+    + t(f.turn ? L('前方 ↙', 'Front ↙') : L('前方 ↗', 'Front ↗'), 1044, 72, 32, '#14805a', 'text-anchor="end" font-weight="600"')
+    + `<g transform="translate(20 ${head - y0 * k}) scale(${k})"><clipPath id="c"><rect x="0" y="${y0}" width="630" height="${728 - top}"/></clipPath><g clip-path="url(#c)">${boardSVG(f, { inner: true, bare: true })}</g></g></svg>`,
+    over: `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" ${FONT}><g transform="translate(20 ${head - y0 * k}) scale(${k})">${boardSVG(f, { inner: true, bare: true, over: true })}</g></svg>`,
+    at: t => { const [x, y] = seen(t, f.turn); return [20 + x * k, head - y0 * k + y * k, k]; } };
 }
 const loadImg = src => new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = no; i.src = src; });
 async function exportPNG(f) {
@@ -349,7 +354,7 @@ function boardPage() {
     <button type="button" class="btn icon" data-a="undo" aria-label="${L('1つ戻す', 'Undo')}"${undo.length ? '' : ' disabled'}>${UNDO}</button>${menuBtn()}</div></header>
     ${boardSVG(d, { tap: true, sel })}
     <div class="strip">${strip}</div>
-    <div class="acts">${b('save', saved ? 'check' : 'mark', saved ? L('保存済み', 'Saved') : L('保存', 'Save'), saved ? ' disabled' : '')}${b('export', 'share', L('書き出し', 'Export'), ' data-v=""')}${b('more', 'more', L('その他', 'More'))}</div>${owned() ? '' : `<div class="stack" style="margin-top:12px">${firstNote()}</div>`}`;
+    <div class="acts">${b('save', saved ? 'check' : 'mark', saved ? L('保存済み', 'Saved') : L('保存', 'Save'), saved ? ' disabled' : '')}${b('turnboard', 'turn', L('反転', 'Flip'), ` aria-pressed="${!!d.turn}"`)}${b('export', 'share', L('書き出し', 'Export'), ' data-v=""')}${b('more', 'more', L('その他', 'More'))}</div>${owned() ? '' : `<div class="stack" style="margin-top:12px">${firstNote()}</div>`}`;
 }
 
 const homeNote = () => ios && !installed ? `<p class="notice row">${svg('info', 26)}<span>${L('先に<b>ホーム画面に追加</b>して、そのアイコンから開いてください。ブラウザで入れた内容は引き継がれません。', 'First, <b>add this page to your home screen</b> and open it from the icon. Data entered in the browser does not carry over.')}</span></p>` : '';
@@ -408,7 +413,7 @@ const pickArt = side => open(side === 'ally' ? L('残響', 'Artifact') : L('敵�
 /* マップを選ぶ */
 const EMPTY = { ally: {}, foe: {}, art: '', foeArt: '' };
 const pickMap = () => open(L('マップ', 'Maps'), () => {
-  const card = (id, name) => `<button type="button" class="map" data-a="setmap" data-v="${id}" aria-pressed="${(tab === 'auto' ? autoMaps()[mapSlot] || autoMaps()[0] : db.draft.map) === id}">${boardSVG(EMPTY, { map: mapOf(id), mini: true })}${esc(name)}</button>`;
+  const card = (id, name) => `<button type="button" class="map" data-a="setmap" data-v="${id}" aria-pressed="${(tab === 'auto' ? autoMaps()[mapSlot] || autoMaps()[0] : db.draft.map) === id}">${boardSVG(EMPTY, { map: mapOf(id), mini: true, turn: tab === 'auto' ? autoTurn() : db.draft.turn })}${esc(name)}</button>`;
   const w = thisWeek(), n = nextWeek();
   const week = (x, t) => `<h3>${t}</h3><div class="maps">${x.maps.map((id, i) => card(id, `${i + 1}`)).join('')}</div>`;
   const all = `<h3>${L('すべて', 'All')}</h3><div class="maps">${MAPS.filter(m => !m.old).map(m => card(m.id, m.name)).join('')}</div>`;
@@ -497,7 +502,7 @@ function doSave(asNew) {
 /* 保存した編成の画面 */
 const formOf = id => db.saved.find(f => f.id === id);
 const openForm = id => open(titleOf(formOf(id)), v => { const f = formOf(v.id); return `
-  <div>${boardSVG(f)}</div>
+  <div>${sideCap(f.turn, 'turnform', f.id)}${boardSVG(f)}</div>
   ${f.note ? `<p style="white-space:pre-wrap;overflow-wrap:anywhere">${esc(f.note)}</p>` : ''}
   ${codeBox(f)}
   <div class="two"><button type="button" class="btn main" data-a="edit">${svg('board', 18)}${L('マップで開く', 'Open')}</button><button type="button" class="btn" data-a="linkform" data-v="${f.id}">${svg('link', 18)}${L('リンクで送る', 'Send link')}</button>
@@ -649,6 +654,9 @@ const act = {
   dosave: v => doSave(v === 'new'),
   open: v => openForm(v),
   edit: () => { const f = formOf(view.id); sel = null; change(d => Object.assign(d, core(f))); show('board'); close(); toast(L('マップに開きました', 'Opened on the board'), true); },
+  /* 反転。見せ方だけなので、保存した日時も「未保存」の印も変えない。「1つ戻す」で向きまで戻らないよう、控えの向きもそろえる */
+  turnboard: () => { const d = db.draft, s = savedOf(d); d.turn = !d.turn; if (s) s.turn = d.turn; undo = undo.map(x => JSON.stringify({ ...JSON.parse(x), turn: d.turn })); store(); render(); },
+  turnform: id => { const f = formOf(id); f.turn = !f.turn; if (db.draft.id === id) db.draft.turn = f.turn; store(); drawKeep(); },
   delform: () => { const f = formOf(view.id); if (!confirm(L(`「${titleOf(f)}」を削除しますか？元に戻せません。`, `Delete "${titleOf(f)}"? This cannot be undone.`))) return; db.saved = db.saved.filter(x => x !== f); if (db.draft.id === f.id) db.draft.id = null; store(); close(); toast(L('削除しました', 'Deleted')); },
   export: v => exportSheet(v), shareimg: () => give(view.file), copytext: copyText,
   more: moreSheet, textsheet: textSheet, dotext: doText,
