@@ -3,6 +3,7 @@
    n は data.js の VERSION と同じ数。has は [記号, 日本語, 英語] で、できるようになったことを短く書く */
 'use strict';
 const LOG = [
+  { v: '1.8', n: 57, on: '2027-01-02', has: [['person', '知り合いに見せる記録に、ユーザー名。だれの記録か、グループの一覧で分かるように。前から見せている記録にも付けられる', 'User names on clears shared with friends, so the group can see whose clear it is. You can add yours to clears you already share']] },
   { v: '1.7', n: 56, on: '2027-01-02', has: [['star', '育成登録の一番上に「ピックアップ中」。新しい英雄を、ピックアップの間は探さずに登録できる', 'Rate-up heroes at the top of Add heroes, so you can add a new hero without searching while the rate-up is running']] },
   { v: '1.6', n: 55, on: '2027-01-02', has: [['clock', '必殺のタイミングを、手動で撃った英雄の分だけに。手動の英雄を押すと、ほかの英雄は「オート」とまとめて出る', 'Show only the ultimates you fired manually. Tap those heroes and the rest are listed as Auto'], ['play', '知り合いだけに見せる記録に、動画も付けられるように。小さくした動画を、グループの人がアプリの中で見られる', 'Share the video with friends too. People in the group can watch a smaller copy in the app'], ['lock', 'ステージの記録を見せる相手は、自分だけか知り合いだけに。「みんなに公開」はいったんお休み。公開していた記録は、消えずに自分だけに戻る', 'Stage clears are now private or friends only. Public sharing is paused, and clears you had made public go back to private']] },
   { v: '1.5', n: 52, on: '2027-01-02', has: [['clock', 'ステージの記録に、必殺のタイミング。リプレイの録画を最後まで撮って貼ると、だれが残り何秒で必殺を使ったかを読んで並べる', 'Ultimate timing in stage records. Attach a replay recorded to the end and see who used an ultimate, and with how many seconds left']] },

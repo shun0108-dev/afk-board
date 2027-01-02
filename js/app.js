@@ -30,7 +30,7 @@ const heroCount = side => new Set(Object.values(side).filter(id => !isSpirit(id)
 /* ---------- 保存 ---------- */
 const KEY = PRE + '.v1';
 const newDraft = map => ({ id: null, name: '', note: '', map, ally: {}, foe: {}, art: '', foeArt: '', mode: '', set: '', no: 0, setName: '', code: '', codeOf: '', spare: null });
-const db = { saved: [], maps: [], recent: [], draft: null, backupAt: 0, roster: {}, rosterAt: 0, rosterV: 3, auto: null, looks: [], app: VERSION, tour: '', votes: {}, sent: '', clears: [], groups: [], kept: { roster: {}, saved: [] } };
+const db = { saved: [], maps: [], recent: [], draft: null, backupAt: 0, roster: {}, rosterAt: 0, rosterV: 3, auto: null, looks: [], app: VERSION, tour: '', votes: {}, sent: '', clears: [], groups: [], me: '', kept: { roster: {}, saved: [] } };
 let storageOk = true;
 function load() {
   let text = null;
@@ -46,7 +46,7 @@ function load() {
       const roster = cleanRoster(raw.roster, raw.rosterV);
       db.kept = leftover(raw, roster, c.saved);
       tidy(c.saved);
-      Object.assign(db, c, { recent: Array.isArray(raw.recent) ? raw.recent.filter(x => typeof x === 'string').slice(0, 9) : [], backupAt: +raw.backupAt || 0, roster, rosterAt: +raw.rosterAt || 0, auto: cleanAuto(raw.auto), looks: cleanLooks(raw.looks), votes: cleanVotes(raw.votes), sent: str(raw.sent, 60000), clears: cleanClears(raw.clears), groups: cleanGroups(raw.groups), tour: ['done', 'home', 'heroes', 'rank', 'five', 'team', 'foe', 'add'].includes(raw.tour) ? raw.tour : '' });
+      Object.assign(db, c, { recent: Array.isArray(raw.recent) ? raw.recent.filter(x => typeof x === 'string').slice(0, 9) : [], backupAt: +raw.backupAt || 0, roster, rosterAt: +raw.rosterAt || 0, auto: cleanAuto(raw.auto), looks: cleanLooks(raw.looks), votes: cleanVotes(raw.votes), sent: str(raw.sent, 60000), clears: cleanClears(raw.clears), groups: cleanGroups(raw.groups), me: cleanBy(raw.me), tour: ['done', 'home', 'heroes', 'rank', 'five', 'team', 'foe', 'add'].includes(raw.tour) ? raw.tour : '' });
       const d = raw.draft && cleanForm(raw.draft, db.maps);
       if (d) db.draft = Object.assign(core(d), { id: db.saved.some(f => f.id === raw.draft.id) ? raw.draft.id : null });
     }
@@ -557,7 +557,7 @@ const backupSheet = () => open(L('バックアップ', 'Backup'), () => `
   <input type="file" id="file" hidden>
   <p class="muted small">${L('読み込んでも、今ある編成は消えません。', 'Importing keeps the teams you already have.')}${db.groups.length || db.clears.some(c => c.hub) ? `<br>${L('ファイルには、グループの招待と、見せている記録を変える鍵も入ります。人には渡さないでください。', 'The file also holds your group invitations and the key to change what you share. Do not give it to others.')}` : ''}</p>${before() ? `<button type="button" class="btn" data-a="swapback">${svg('undo', 18)}${L('更新前の内容に戻す', 'Go back to before the update')}</button>` : ''}`, { help: 'backup' });
 async function doBackup() {
-  const file = new File([JSON.stringify({ app: 'afk-board', version: 1, by: VERSION, savedAt: new Date().toISOString(), saved: db.saved, maps: db.maps, roster: db.roster, rosterAt: db.rosterAt, rosterV: 3, kept: db.kept, votes: db.votes, clears: db.clears, groups: db.groups, ...(db.groups.length || db.clears.some(c => c.hub) ? { hubId: myId() } : {}), faces }, null, 1)], `${'AFK-Tactica'}_${today()}.json`, { type: 'application/json' });
+  const file = new File([JSON.stringify({ app: 'afk-board', version: 1, by: VERSION, savedAt: new Date().toISOString(), saved: db.saved, maps: db.maps, roster: db.roster, rosterAt: db.rosterAt, rosterV: 3, kept: db.kept, votes: db.votes, clears: db.clears, groups: db.groups, me: db.me, ...(db.groups.length || db.clears.some(c => c.hub) ? { hubId: myId() } : {}), faces }, null, 1)], `${'AFK-Tactica'}_${today()}.json`, { type: 'application/json' });
   if (await give(file)) { db.backupAt = Date.now(); store(); if (view) drawSheet(); toast(L('書き出しました', 'Exported')); }
 }
 async function restore(file) {
@@ -587,7 +587,7 @@ function restoreText(text) {
 const blend = (h, r) => { const o = db.roster[h]; return o ? { ...r, e: r.e ?? (r.k >= -2 ? o.e : null), c: r.c ?? (r.k === NONE ? null : o.c) } : r; };
 const sameGrow = (a, b) => ['k', 'e', 'c'].every(x => (a[x] ?? null) === (b[x] ?? null));
 function bringIn(raw, grown, mine) {
-  const keep = JSON.stringify([db.saved, db.maps, db.roster, db.rosterAt, db.kept, db.votes, db.clears, db.groups]), c = clean(raw), got = Object.keys(grown);
+  const keep = JSON.stringify([db.saved, db.maps, db.roster, db.rosterAt, db.kept, db.votes, db.clears, db.groups, db.me]), c = clean(raw), got = Object.keys(grown);
   const put = Object.fromEntries(got.filter(h => !db.roster[h] || (!mine && !sameGrow(blend(h, grown[h]), db.roster[h]))).map(h => [h, blend(h, grown[h])])), nPut = Object.keys(put).length;
   const rest = leftover(raw, grown, c.saved), held = new Set(rest.saved.map(f => f.id));
   db.kept = { roster: mine ? { ...rest.roster, ...db.kept.roster } : { ...db.kept.roster, ...rest.roster }, saved: [...db.kept.saved.filter(f => !held.has(f.id)), ...rest.saved] };
@@ -606,10 +606,10 @@ function bringIn(raw, grown, mine) {
   /* 投票は、まだ付けていないところだけを足す。突破の記録は、ないものを足す */
   const own = takeId(raw.hubId), votes = cleanVotes(raw.votes), clears = cleanClears(raw.clears).filter(x => !db.clears.some(y => y.id === x.id)).map(x => ({ ...x, ...(own ? {} : { hub: '', to: undefined, sum: undefined, bare: undefined }), video: null })), nWas = nVotes(db.votes);
   for (const h in votes) db.votes[h] = { ...votes[h], ...db.votes[h] };
-  db.clears = [...db.clears, ...clears]; db.groups = cleanGroups([...db.groups, ...cleanGroups(raw.groups)]); const nNew = nVotes(db.votes) - nWas;
+  db.clears = [...db.clears, ...clears]; db.groups = cleanGroups([...db.groups, ...cleanGroups(raw.groups)]); db.me ||= cleanBy(raw.me); const nNew = nVotes(db.votes) - nWas;
   const pics = cleanFaces(raw.faces), nPics = Object.keys(pics).length;
   if (nPut) { Object.assign(db.roster, put); db.rosterAt = Date.now(); result = null; }
-  if (!store()) { [db.saved, db.maps, db.roster, db.rosterAt, db.kept, db.votes, db.clears, db.groups] = JSON.parse(keep); return; }
+  if (!store()) { [db.saved, db.maps, db.roster, db.rosterAt, db.kept, db.votes, db.clears, db.groups, db.me] = JSON.parse(keep); return; }
   const gotPics = nPics && keepFaces({ ...faces, ...pics });
   render(); if (view) drawSheet();
   const done = [

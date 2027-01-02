@@ -36,7 +36,7 @@ function keepNotes(raw) {
 
 /* ---------- 集計を受け取る ---------- */
 let crowd = { at: 0, votes: {}, clears: [], groups: {}, film: 0 };   // film は、窓口が受け取れる動画の大きさ。0 なら動画は送れない
-const cleanSeen = o => Object.fromEntries(Object.entries(obj(o)).filter(([k]) => GCODE.test(k)).map(([k, l]) => [k, (Array.isArray(l) ? l : []).map(cleanClear).filter(Boolean)]));
+const cleanSeen = o => Object.fromEntries(Object.entries(obj(o)).filter(([k]) => GCODE.test(k)).map(([k, l]) => [k, (Array.isArray(l) ? l : []).map(seenBy).filter(Boolean)]));
 const cleanCrowd = o => ({ at: +o.at || 0, film: +o.film || 0, groups: cleanSeen(o.groups), votes: Object.fromEntries(Object.entries(obj(o.votes)).filter(([h]) => h === 'Twins' || has(PIECE, h)).map(([h, v]) => [h, Object.fromEntries(Object.entries(obj(v)).filter(([k, x]) => has(FIELDS, k) && Array.isArray(x) && x[1] > 0 && x[0] >= 0 && x[0] <= 5 * x[1]))])), clears: (Array.isArray(o.clears) ? o.clears : []).map(cleanClear).filter(Boolean) });
 /* 平均をいちばん近い段に直す。0 が S+、5 が C */
 const crowdOf = (h, k) => { const x = crowd.votes[h]?.[k]; return x ? { g: GRADES[Math.round(x[0] / x[1])], n: x[1], few: x[1] < FEW } : null; };

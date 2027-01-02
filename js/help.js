@@ -31,10 +31,11 @@ const HELP = {
   scope: [L('見せる相手', 'Who can see it'), () => [
     [glyph('lock'), L('自分だけ', 'Only me'), L('この端末の中だけに残ります。初めはどの記録もこれです。', 'Stays on this device. Every clear starts here.')],
     [glyph('group'), L('知り合いだけ', 'Friends only'), L('グループを作って招待のリンクを送ります。参加した人だけが、一覧で見られます。メモも入ります。', 'Make a group and send the invitation. Only people who join see it in their list. The note is included.')],
+    [glyph('person'), L('ユーザー名', 'User name'), L('知り合いに見せるときに入れます。だれの記録か、グループの人に分かります。ゲームの中の名前で大丈夫です。1回入れると次からはそのまま使い、「知り合い」の一覧から変えられます。リンクで送るときは入りません。', 'You enter it when you share with friends, so the group knows whose clear it is. Your in-game name is fine. It is remembered, and you can change it from the Friends list. It is not added when you send a link.')],
     ...(PUBLIC ? [[glyph('globe'), L('みんなに公開', 'Everyone'), L('アプリを使う人みんなの一覧に出ます。メモは入りません。', 'Shown in the list for everyone using the app. The note is not included.')]] : []),
     [glyph('play'), L('動画も見せる', 'Share the video too'), L('この端末で小さくした動画を、グループの人だけがアプリで見られます。写ったゲーム内の名前や、途中に出た通知も見えます。動画を外すか、自分だけに戻すと、預けた動画も消えます。', 'People in the group can watch a smaller copy made on this device. In-game names and notifications in it are visible. Turn it off or make the clear private and the copy is deleted.')],
     [glyph('undo'), L('変える、やめる', 'Change or stop'), L('いつでも相手を変えたり、自分だけに戻したりできます。機種変更の前にバックアップを取ると、新しい端末からも変えられます。', 'You can change it or make it private any time. Make a backup before changing phones so you can still do it there.')],
-    ['', '', L('記録を集めている人は、知り合いだけの記録と動画も見られます。動画は、その人のGoogleドライブに入ります。間違いやいたずらの記録は、集めている人が隠すことがあります。', 'The person who runs the collection can also see friends-only clears and videos. Videos are kept in their Google Drive. They may hide mistakes or abuse.')]]],
+    ['', '', L('記録を集めている人は、知り合いだけの記録、ユーザー名、動画も見られます。動画は、その人のGoogleドライブに入ります。間違いやいたずらの記録は、集めている人が隠すことがあります。', 'The person who runs the collection can also see friends-only clears, user names and videos. Videos are kept in their Google Drive. They may hide mistakes or abuse.')]]],
   build: [L('編成作成', 'Build'), () => [
     [cluster(1), L('通常アリーナ', 'Arena'), L('1編成を組みます。マップの絵をタップすると変えられます。', 'One team. Tap the board picture to change the map.')],
     [cluster(3), L('殿堂アリーナ', 'Supreme Arena'), L('3編成を、今週のマップで組みます。2勝以上する見込みが高い順です。マップは月曜9時（日本時間）に替わります。', 'Three teams on this week\'s maps, ordered by the chance to win two or more. Maps change on Monday at 9:00 JST.')],
