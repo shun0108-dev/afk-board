@@ -125,13 +125,19 @@ const thisWeek = (now = Date.now()) => WEEKS.find(w => weekStart(w) <= now && no
 const nextWeek = (now = Date.now()) => WEEKS.find(w => weekStart(w) > now);
 const md = s => s.slice(5).split('-').map(Number).join('/');
 const today = () => { const d = new Date(); return [d.getFullYear(), String(d.getMonth() + 1).padStart(2, '0'), String(d.getDate()).padStart(2, '0')].join('-'); };
-function mapSub(id) {
-  const w = thisWeek(), i = w ? w.maps.indexOf(id) : -1;
-  if (i >= 0) return L(`殿堂アリーナ 今週の第${i + 1}`, `Supreme Arena, this week no. ${i + 1}`);
-  const n = nextWeek(), j = n ? n.maps.indexOf(id) : -1;
-  if (j >= 0) return L(`殿堂アリーナ ${md(n.from)}からの第${j + 1}`, `Supreme Arena from ${md(n.from)}, no. ${j + 1}`);
-  return L(`${mapOf(id).ally.length}マス`, `${mapOf(id).ally.length} tiles`);
+/* 殿堂アリーナのマップには名前がないので、今週と次の週のものは「今週の第1」のように呼ぶ。[見出し, 添え書き] */
+function mapTitle(id, mode) {
+  const w = thisWeek(), i = w ? w.maps.indexOf(id) : -1, n = nextWeek(), j = n ? n.maps.indexOf(id) : -1, hall = !mode || mode === 'hall';
+  if (hall && i >= 0) return [L(`今週の第${i + 1}`, `This week no. ${i + 1}`), MODES.hall[0]];
+  if (hall && j >= 0) return [L(`${md(n.from)}からの第${j + 1}`, `From ${md(n.from)}, no. ${j + 1}`), MODES.hall[0]];
+  return [mapOf(id).name, mapSize(id)];
 }
+/* 通常アリーナの編成が、ゲームの6つにない形のマップにあるか。前の版では選べたので、消さずにそのまま開く */
+const offMap = f => plain(f) && !ARENAS.some(m => shapeOf(m) === shapeOf(mapOf(f.map)));
+const offMapNote = f => offMap(f) ? `<p class="notice">${L('ゲームの通常アリーナにはないマップです。並びはそのまま残しています。', 'This map is not in the game\'s Arena. Your layout is kept as it is.')}</p>` : '';
+const mapSize = id => {
+  return L(`${mapOf(id).ally.length}マス`, `${mapOf(id).ally.length} tiles`);
+};
 
 /* ---------- マップの絵 ---------- */
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -259,7 +265,7 @@ function nameOf(f) {
 }
 function toText(f) {
   const m = mapOf(f.map), side = k => slots(m, k).map((t, i) => f[k][t] && `${i + 1} ${piece(f[k][t]).name}`).filter(Boolean);
-  const out = [titleOf(f), `${L('マップ', 'Map')} ${m.name}`];
+  const out = [titleOf(f), /^(マップ|Map )\d/.test(m.name) ? m.name : `${L('マップ', 'Map')} ${m.name}`];
   if (f.art) out.push(artName(f.art));
   if (freshCode(f)) out.push(`${L('ゲームのコード', 'Game code')} ${f.code}`);
   out.push(...side('ally'));
@@ -270,8 +276,9 @@ function toText(f) {
 const NAMES = Object.values(PIECE).flatMap(p => [[p.ja, p.id], [enName(p.id).replace(/&/g, '＆'), p.id], [p.id.replace(/&/g, '＆'), p.id]]).filter(([n]) => !n.startsWith('spirit-')).concat(Object.entries(ALIASES)).sort((a, b) => b[0].length - a[0].length);
 function fromText(text, base) {
   const src = text.normalize('NFKC').replace(/&/g, '＆'), low = src.toLowerCase();
-  const all = [...MAPS, ...db.maps].sort((a, b) => b.name.length - a.name.length);
-  const hit = all.find(m => { const i = low.indexOf(m.name.normalize('NFKC').toLowerCase()); return i >= 0 && !/[ivx]/.test(low[i + m.name.length] || ''); });
+  /* マップは、日本語、英語、前の版の名前のどれでも分かる。長い名前から見て、「マップ1」と「マップ11」、「V」と「VI」を取り違えない */
+  const all = [...MAPS, ...db.maps].flatMap(m => (m.names || [m.name]).map(n => ({ id: m.id, n: n.normalize('NFKC').toLowerCase() }))).sort((a, b) => b.n.length - a.n.length);
+  const hit = all.find(({ n }) => { const i = low.indexOf(n); return i >= 0 && !/[ivx\d]/.test(low[i + n.length] || ''); });
   const f = { ...newDraft(hit ? hit.id : base.map) }, m = mapOf(f.map), skipped = [];
   let side = 'ally', n = 0;
   for (const line of src.split('\n')) {
@@ -349,8 +356,8 @@ function boardPage() {
     strip = `<div class="row"><div class="grow">${n || e ? pips(n, 'ally') + (e ? pips(e, 'foe') : '') : `<span class="tip">${svg('tap')}${L('マスをタップ', 'Tap a tile')}</span>`}</div>${info('board')}
       <button type="button" class="btn" data-a="art" data-v="ally">${d.art ? artTag(d.art) : L('残響', 'Artifact')}</button></div>`;
   }
-  const saved = s && !dirty, b = (a, i, t, x = '') => `<button type="button" class="btn${a === 'save' ? ' main' : ''}" data-a="${a}"${x}>${svg(i)}<span>${t}</span></button>`;
-  return `<header class="top slim"><div class="row"><button type="button" class="btn icon" data-a="back" aria-label="${L('戻る', 'Back')}">${svg('back', 24)}</button><button type="button" class="mapbtn grow" data-a="maps" aria-label="${esc(`${L('マップを選択', 'Choose map')} ${m.name}`)}"><b>${esc(m.name)}</b><small>${esc(s ? titleOf(s) : d.mode && (d.set || plain(d)) ? place4(d) : mapSub(m.id))}${s && dirty ? ' ●' : ''}</small></button>
+  const [called, sub] = mapTitle(m.id, d.mode), saved = s && !dirty, b = (a, i, t, x = '') => `<button type="button" class="btn${a === 'save' ? ' main' : ''}" data-a="${a}"${x}>${svg(i)}<span>${t}</span></button>`;
+  return `<header class="top slim"><div class="row"><button type="button" class="btn icon" data-a="back" aria-label="${L('戻る', 'Back')}">${svg('back', 24)}</button><button type="button" class="mapbtn grow" data-a="maps" aria-label="${esc(`${L('マップを選択', 'Choose map')} ${called}`)}"><b>${esc(called)}</b><small>${esc(s ? titleOf(s) : d.mode && (d.set || plain(d)) ? place4(d) : sub)}${s && dirty ? ' ●' : ''}</small></button>
     <button type="button" class="btn icon" data-a="undo" aria-label="${L('1つ戻す', 'Undo')}"${undo.length ? '' : ' disabled'}>${UNDO}</button>${menuBtn()}</div></header>
     ${boardSVG(d, { tap: true, sel })}
     <div class="strip">${strip}</div>
@@ -415,13 +422,16 @@ const EMPTY = { ally: {}, foe: {}, art: '', foeArt: '' };
 const pickMap = () => open(L('マップ', 'Maps'), () => {
   const card = (id, name) => `<button type="button" class="map" data-a="setmap" data-v="${id}" aria-pressed="${(tab === 'auto' ? autoMaps()[mapSlot] || autoMaps()[0] : db.draft.map) === id}">${boardSVG(EMPTY, { map: mapOf(id), mini: true, turn: tab === 'auto' ? autoTurn() : db.draft.turn })}${esc(name)}</button>`;
   const w = thisWeek(), n = nextWeek();
-  const week = (x, t) => `<h3>${t}</h3><div class="maps">${x.maps.map((id, i) => card(id, `${i + 1}`)).join('')}</div>`;
-  const all = `<h3>${L('すべて', 'All')}</h3><div class="maps">${MAPS.filter(m => !m.old).map(m => card(m.id, m.name)).join('')}</div>`;
+  const week = (x, t) => `<h3>${t}</h3><div class="maps">${x.maps.map((id, i) => card(id, noOf(i))).join('')}</div>`;
+  const part = (t, list) => `<h3>${t}</h3><div class="maps">${list.filter(m => !m.old).map(m => card(m.id, m.name)).join('')}</div>`, own = db.maps.some(m => m.id === db.draft.map) ? `<button type="button" class="btn" data-a="editmap">${L('マップを編集', 'Edit this map')}</button>` : '';
+  /* 通常アリーナは、ゲームで選べる6つだけ。前に別のマップで保存した編成は、今のマップも並べて見せる */
+  if (tab === 'auto' ? db.auto.mode === 'arena' : plain(db.draft)) return `${part(MODES.arena[0], ARENAS)}${tab === 'auto' || isArena(db.draft.map) ? '' : `${part(L('今のマップ', 'Current map'), [mapOf(db.draft.map)])}${offMapNote(db.draft)}${own}`}`;
+  const all = part(MODES.arena[0], ARENAS) + part(MODES.hall[0], HALLS);
   if (tab === 'auto') return `${all}${db.maps.length ? `<h3>${L('自作', 'Custom')}</h3><div class="maps">${db.maps.map(m => card(m.id, m.name)).join('')}</div>` : ''}`;
   return `${w ? week(w, L(`殿堂アリーナ 今週（${md(w.from)}〜）`, `Supreme Arena, this week (${md(w.from)}~)`)) : ''}${n ? week(n, L(`殿堂アリーナ 次の週（${md(n.from)}〜）`, `Supreme Arena, next week (${md(n.from)}~)`)) : ''}
     ${db.maps.length ? `<h3>${L('自作', 'Custom')}</h3><div class="maps">${db.maps.map(m => card(m.id, m.name)).join('')}</div>` : ''}
     <button type="button" class="btn" data-a="newmap">${svg('plus', 18)}${L('マップを作成', 'Make a map')}</button>
-    ${db.maps.some(m => m.id === db.draft.map) ? `<button type="button" class="btn" data-a="editmap">${L('マップを編集', 'Edit this map')}</button>` : ''}
+    ${own}
     ${all}`;
 }, { help: 'maps' }, 'full');
 function setMap(id) {
@@ -474,7 +484,7 @@ const drawKeep = () => { const y = sheet.scrollTop, rows = () => [...sheet.query
 /* 保存する */
 function saveSheet() {
   const s = savedOf(db.draft);
-  open(L('保存', 'Save'), v => `${homeNote()}${pickSeat(v, v.self && formOf(v.self))}${arenaNote(v, db.draft)}
+  open(L('保存', 'Save'), v => `${homeNote()}${pickSeat(v, v.self && formOf(v.self))}${arenaNote(v, db.draft)}${offMapNote({ ...db.draft, mode: v.mode })}
   <label class="field">${L('名前', 'Name')}<input type="text" id="fname" maxlength="60" placeholder="${esc(nameOf({ ...db.draft, name: '' }))}" value="${esc(v.fname)}"></label>
   <label class="field">${L('メモ', 'Note')}<textarea id="fnote" maxlength="2000">${esc(v.fnote)}</textarea></label>
   ${codeField(v.fcode, v.old)}
@@ -502,7 +512,7 @@ function doSave(asNew) {
 /* 保存した編成の画面 */
 const formOf = id => db.saved.find(f => f.id === id);
 const openForm = id => open(titleOf(formOf(id)), v => { const f = formOf(v.id); return `
-  <div>${sideCap(f.turn, 'turnform', f.id)}${boardSVG(f)}</div>
+  <div>${sideCap(f.turn, 'turnform', f.id)}${boardSVG(f)}</div>${offMapNote(f)}
   ${f.note ? `<p style="white-space:pre-wrap;overflow-wrap:anywhere">${esc(f.note)}</p>` : ''}
   ${codeBox(f)}
   <div class="two"><button type="button" class="btn main" data-a="edit">${svg('board', 18)}${L('マップで開く', 'Open')}</button><button type="button" class="btn" data-a="linkform" data-v="${f.id}">${svg('link', 18)}${L('リンクで送る', 'Send link')}</button>
@@ -543,7 +553,7 @@ async function copyText() {
 const moreSheet = () => open(L('その他', 'More'), () => `<nav class="menu">${[['counter', '', 'sword', L('この敵への対策編成', 'Build against these enemies')], ['textsheet', '', 'text', L('テキストから配置', 'Place from text')], ['fresh', '', 'fresh', L('新規編成', 'New team')], ['clear', 'foe', 'close', L('敵をクリア', 'Clear enemies')], ['clear', 'all', 'trash', L('すべてクリア', 'Clear all')]].map(([a, v, i, t]) => `<button type="button" data-a="${a}" data-v="${v}">${svg(i, 26)}<b>${t}</b></button>`).join('')}</nav>
   <p class="muted small">▶ ${L('幻霊の印が付く見込みの英雄。ゲームの表示を優先してください。', 'The hero a phantimal is likely to mark. Trust the game if it differs.')}</p>`);
 const textSheet = () => open(L('テキストから配置', 'Place from text'), () => `
-  <textarea id="intext" rows="9" aria-label="${L('番号と名前', 'Numbers and names')}" placeholder="${L('マップ Supreme Arena XIV&#10;Healwind&#10;2 エリア&#10;3 ジョリーン&#10;4 ライラ', 'Map Supreme Arena XIV&#10;Healwind&#10;2 Elijah&#10;3 Marene&#10;4 Lailah')}"></textarea>
+  <textarea id="intext" rows="9" aria-label="${L('番号と名前', 'Numbers and names')}" placeholder="${L('アリーナI&#10;Healwind&#10;2 エリア&#10;3 ジョリーン&#10;4 ライラ', 'Arena I&#10;Healwind&#10;2 Elijah&#10;3 Marene&#10;4 Lailah')}"></textarea>
   <button type="button" class="btn main" data-a="dotext">${L('配置', 'Place')}</button>`, { help: 'text' });
 function doText() {
   const r = fromText($('#intext').value, db.draft);
@@ -644,7 +654,7 @@ function tapTile(v) {
 const act = {
   ...autoAct, ...setAct, ...faceAct, ...linkAct, ...hubAct, ...heroAct, ...termAct, ...stageAct, ...groupAct,
   tab: v => show(v), back: () => show(from, fromY),
-  close, maps: pickMap, setmap: v => { if (tab !== 'auto') return setMap(v); if (db.auto.mode === 'other' || db.auto.mode === 'hall') db.auto.maps[mapSlot] = v; else db.auto.map = v; result = null; store(); close(); }, art: pickArt,
+  close, maps: pickMap, setmap: v => { if (tab !== 'auto') return setMap(v); if (db.auto.mode === 'other' || db.auto.mode === 'hall') db.auto.maps[mapSlot] = v; else db.auto[db.auto.mode === 'arena' ? 'arena' : 'map'] = v; result = null; store(); close(); }, art: pickArt,
   setart: v => { const k = view.side === 'ally' ? 'art' : 'foeArt'; change(d => { d[k] = v; }); close(); },
   undo: () => { const s = undo.pop(); if (!s) return; db.draft = JSON.parse(s); if (db.draft.id && !savedOf(db.draft)) db.draft.id = null; sel = null; store(); $('#toast').classList.remove('on'); render(); },
   replace: () => pickHero(sel.side, sel.t),

@@ -3,7 +3,7 @@
 
 /* アプリの中で使う版の数。更新の知らせと、端末の内容を残す仕組みが見る。直して公開するたびに1つ増やし、sw.js の番号と同じにする（tools/check.js が確かめる）。
    使う人に見せる番号（1.1.2 など）は js/log.js */
-const VERSION = 58;
+const VERSION = 59;
 /* 目印（id）を変えたときの対応表。{ 前の目印: 今の目印 }。端末に残っている古い目印を、開いたときに直す。
    例 hero: { Tumble: 'Tamble' } 。一度公開した目印は、消すときも変えるときも必ずここに書く */
 const RENAMED = { hero: {}, map: {}, art: {}, mode: {} };
@@ -23,24 +23,32 @@ const ROWS = [
 ];
 
 /* ally = 味方のマス。敵のマスは点対称（46 から引いた番号）なので書かない。
+   names = [日本語, 英語, 前の版で書き出した文字に入っている名前…]。3つ目からは、文字を読むときだけ使う。
+   arena- で始まる6つは、ゲームの通常アリーナで選べるマップで、名前もゲームと同じ。通常アリーナではこの6つだけを選べる。
+   sa- は殿堂アリーナのマップ。ゲームに名前がないので番号で呼ぶ。番号は変えず、新しいマップはいちばん下に続きの番号で足す。
    使わなくなったマップは消さずに old: true を付ける。選ぶ画面には出ず、保存した編成は開ける。
    buff = 強化マス（味方側だけ書く）。block = 英雄を置けない、色つきのマス。 */
 const MAPS = [
-  { id: 'arena-1', name: 'Arena I', ally: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 12, 13, 16] },
-  { id: 'arena-2', name: 'Arena II', ally: [1, 2, 3, 4, 5, 6, 7, 8, 10, 13], block: [9, 11, 12, 15, 18, 28, 31, 34, 35, 37] },
-  { id: 'arena-3', name: 'Arena III', ally: [1, 2, 4, 5, 7, 9, 13, 14, 16, 21], buff: [21], block: [10, 12, 15, 17, 22, 24, 29, 31, 34, 36] },
-  { id: 'sa-1', name: 'Supreme Arena I', ally: [1, 2, 4, 6, 8, 11, 14, 16, 20], buff: [14], block: [5, 10, 17, 21, 25, 29, 36, 41] },
-  { id: 'sa-3', name: 'Supreme Arena III', ally: [1, 2, 4, 11, 14, 16, 18, 25], block: [19, 20, 26, 27] },
-  { id: 'sa-7', name: 'Supreme Arena VII', ally: [1, 3, 5, 7, 9, 10, 11, 13, 18, 25], block: [2, 4, 6, 8, 14, 15, 17, 22, 24, 29, 31, 32, 38, 40, 42, 44] },
-  { id: 'sa-8', name: 'Supreme Arena VIII', ally: [1, 2, 3, 4, 5, 6, 7, 8, 9, 16, 21, 28], buff: [21], block: [14, 17, 22, 24, 29, 32] },
-  { id: 'sa-10', name: 'Supreme Arena X', ally: [1, 2, 3, 5, 7, 9, 12, 15, 18], buff: [2], block: [4, 6, 8, 11, 35, 38, 40, 42] },
-  { id: 'sa-11', name: 'Supreme Arena XI', ally: [2, 3, 4, 5, 8, 11, 12, 17], buff: [3, 17], block: [6, 9, 16, 23, 30, 37, 40] },
-  { id: 'sa-12', name: 'Supreme Arena XII', ally: [1, 4, 7, 8, 11, 16, 18, 25], buff: [4], block: [3, 6, 9, 37, 40, 43] },
-  { id: 'sa-13', name: 'Supreme Arena XIII', ally: [1, 3, 4, 6, 8, 17, 21, 24, 28], buff: [28] },
-  { id: 'sa-14', name: 'Supreme Arena XIV', ally: [1, 2, 4, 11, 18, 19, 20, 25], block: [9, 12, 13, 15, 17, 22, 24, 29, 31, 33, 34, 37] },
-  { id: 'sa-15', name: 'Supreme Arena XV', ally: [2, 3, 5, 7, 8, 11, 15, 18, 22, 25], buff: [2], block: [1, 6, 12, 34, 40, 45] },
-  { id: 'sa-16', name: 'Supreme Arena XVI', ally: [1, 2, 3, 4, 6, 8, 10, 11, 13, 17], buff: [1, 17], block: [5, 7, 9, 37, 39, 41] },
+  { id: 'arena-1', names: ['アリーナI', 'Arena I'], ally: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 12, 13, 16] },
+  { id: 'arena-2', names: ['アリーナII', 'Arena II'], ally: [1, 2, 3, 4, 5, 6, 7, 8, 10, 13], block: [9, 11, 12, 15, 31, 34, 35, 37] },
+  { id: 'arena-3', names: ['アリーナIII', 'Arena III'], ally: [1, 2, 4, 5, 7, 9, 13, 14, 16, 21], buff: [21], block: [10, 12, 15, 17, 22, 24, 29, 31, 34, 36] },
+  { id: 'arena-4', names: ['アリーナIV', 'Arena IV'], ally: [1, 3, 4, 6, 8, 9, 21, 24, 28] },
+  { id: 'arena-5', names: ['アリーナV', 'Arena V'], ally: [1, 2, 3, 5, 8, 10, 11, 14, 16, 18, 21], block: [12, 13, 19, 20, 26, 27, 33, 34] },
+  { id: 'arena-6', names: ['アリーナVI・特殊', 'Arena VI (Special)', 'アリーナVI', 'Arena VI'], ally: [1, 2, 3, 5, 7, 9, 12, 15, 18], buff: [2], block: [4, 6, 8, 11, 35, 38, 40, 42] },
+  { id: 'sa-1', names: ['マップ1', 'Map 1', 'Supreme Arena I'], ally: [1, 2, 4, 6, 8, 11, 14, 16, 20], buff: [14], block: [5, 10, 17, 21, 25, 29, 36, 41] },
+  { id: 'sa-3', names: ['マップ2', 'Map 2', 'Supreme Arena III'], ally: [1, 2, 4, 11, 14, 16, 18, 25], block: [19, 20, 26, 27] },
+  { id: 'sa-7', names: ['マップ3', 'Map 3', 'Supreme Arena VII'], ally: [1, 3, 5, 7, 9, 10, 11, 13, 18, 25], block: [2, 4, 6, 8, 14, 15, 17, 22, 24, 29, 31, 32, 38, 40, 42, 44] },
+  { id: 'sa-8', names: ['マップ4', 'Map 4', 'Supreme Arena VIII'], ally: [1, 2, 3, 4, 5, 6, 7, 8, 9, 16, 21, 28], buff: [21], block: [14, 17, 22, 24, 29, 32] },
+  { id: 'sa-10', names: ['マップ5', 'Map 5', 'Supreme Arena X'], ally: [1, 2, 3, 5, 7, 9, 12, 15, 18], buff: [2], block: [4, 6, 8, 11, 35, 38, 40, 42] },
+  { id: 'sa-11', names: ['マップ6', 'Map 6', 'Supreme Arena XI'], ally: [2, 3, 4, 5, 8, 11, 12, 17], buff: [3, 17], block: [6, 9, 16, 23, 30, 37, 40] },
+  { id: 'sa-12', names: ['マップ7', 'Map 7', 'Supreme Arena XII'], ally: [1, 4, 7, 8, 11, 16, 18, 25], buff: [4], block: [3, 6, 9, 37, 40, 43] },
+  { id: 'sa-13', names: ['マップ8', 'Map 8', 'Supreme Arena XIII'], ally: [1, 3, 4, 6, 8, 17, 21, 24, 28], buff: [28] },
+  { id: 'sa-14', names: ['マップ9', 'Map 9', 'Supreme Arena XIV'], ally: [1, 2, 4, 11, 18, 19, 20, 25], block: [9, 12, 13, 15, 17, 22, 24, 29, 31, 33, 34, 37] },
+  { id: 'sa-15', names: ['マップ10', 'Map 10', 'Supreme Arena XV'], ally: [2, 3, 5, 7, 8, 11, 15, 18, 22, 25], buff: [2], block: [1, 6, 12, 34, 40, 45] },
+  { id: 'sa-16', names: ['マップ11', 'Map 11', 'Supreme Arena XVI'], ally: [1, 2, 3, 4, 6, 8, 10, 11, 13, 17], buff: [1, 17], block: [5, 7, 9, 37, 39, 41] },
 ];
+for (const m of MAPS) m.name = L(...m.names);
+const isArena = id => id.startsWith('arena-'), ARENAS = MAPS.filter(m => isArena(m.id)), HALLS = MAPS.filter(m => !isArena(m.id));
 
 /* シーズンの一覧。from はその国の時刻での始まりの日。次のシーズンの日が決まったら1行足すと、その日から自動で切り替わる */
 const SEASONS = [

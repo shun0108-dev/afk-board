@@ -38,7 +38,7 @@ const HELP = {
     [glyph('undo'), L('変える、やめる', 'Change or stop'), L('いつでも相手を変えたり、自分だけに戻したりできます。機種変更の前にバックアップを取ると、新しい端末からも変えられます。', 'You can change it or make it private any time. Make a backup before changing phones so you can still do it there.')],
     ['', '', L('記録を集めている人は、知り合いだけの記録、ユーザー名、動画も見られます。動画は、その人のGoogleドライブに入ります。間違いやいたずらの記録は、集めている人が隠すことがあります。', 'The person who runs the collection can also see friends-only clears, user names and videos. Videos are kept in their Google Drive. They may hide mistakes or abuse.')]]],
   build: [L('編成作成', 'Build'), () => [
-    [cluster(1), L('通常アリーナ', 'Arena'), L('1編成を組みます。マップの絵をタップすると変えられます。', 'One team. Tap the board picture to change the map.')],
+    [cluster(1), L('通常アリーナ', 'Arena'), L('1編成を組みます。マップの絵をタップすると、ゲームと同じ6つから選べます。', 'One team. Tap the board picture to pick one of the six maps in the game.')],
     [cluster(3), L('殿堂アリーナ', 'Supreme Arena'), L('3編成を、今週のマップで組みます。2勝以上する見込みが高い順です。マップは月曜9時（日本時間）に替わります。', 'Three teams on this week\'s maps, ordered by the chance to win two or more. Maps change on Monday at 9:00 JST.')],
     [cluster(5), L('頂上リーグ', 'Supreme League'), L('5編成を組みます。3勝以上する見込みが高い順です。2人と続けて戦うときは「2連戦」を選びます。', 'Five teams, ordered by the chance to win three or more. Pick "Two in a row" when you fight two opponents back to back.')],
     [cluster(0), L('その他', 'Other'), L('ギルド対決と神像紛争は、編成の数とマップが一度にそろいます。フリー編成は1〜5編成を選び、マップも1戦ずつ変えられます。', 'Guild Duel and the Statue event fill in the teams and maps for you. Free build lets you pick one to five teams and a map for each.')],
