@@ -7,7 +7,7 @@ const seated = mode => sizeOf(mode) > 1;
 const byNo = (a, b) => a.no - b.no;
 const mates = (mode, set) => set ? db.saved.filter(f => f.mode === mode && f.set === set).sort(byNo) : [];
 const place4 = f => `${MODES[f.mode][0]}${f.set ? ` ${nth(f.no)}` : ''}`;
-const mapFor = (mode, no, now) => mode === 'hall' ? (thisWeek() || nextWeek())?.maps[no] || now : mode === 'arena' ? 'arena-1' : now;
+const mapFor = (mode, no, now) => mode === 'hall' ? (thisWeek() || nextWeek())?.maps[no] || now : mode === 'arena' ? db.auto.arena : now;
 
 /* 分け方のない編成（前の版で保存したもの）に、分け方を付ける。番号の重なりもここで直す */
 function tidy(list) {
@@ -102,7 +102,7 @@ const setSheet = set => open(L('セット', 'Set'), v => { const g = db.saved.fi
   <label class="field">${L('名前', 'Name')}<input type="text" id="sname" maxlength="40" value="${esc(g[0].setName)}"></label>
   <button type="button" class="btn main" data-a="setname">${L('名前を保存', 'Save name')}</button>
   <button type="button" class="btn danger" data-a="delset">${svg('trash', 18)}${L(`${g.length}編成をまとめて削除`, `Delete all ${g.length} teams`)}</button>`; }, { set, help: 'set' });
-const moveSheet = id => { const f = formOf(id); open(L('保存先', 'Where to keep it'), v => `${pickSeat(v, formOf(v.self))}${arenaNote(v, formOf(v.self))}<button type="button" class="btn main" data-a="domove">${L('ここに移動', 'Move here')}</button>`, { ...startSeat(f, f), self: id, help: 'set' }); };
+const moveSheet = id => { const f = formOf(id); open(L('保存先', 'Where to keep it'), v => `${pickSeat(v, formOf(v.self))}${arenaNote(v, formOf(v.self))}${offMapNote({ ...formOf(v.self), mode: v.mode })}<button type="button" class="btn main" data-a="domove">${L('ここに移動', 'Move here')}</button>`, { ...startSeat(f, f), self: id, help: 'set' }); };
 
 /* ---------- 押したとき ---------- */
 const keepNames = () => { if ($('#fname')) Object.assign(view, { fname: $('#fname').value, fnote: $('#fnote').value, fcode: $('#fcode').value }); };

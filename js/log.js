@@ -3,6 +3,7 @@
    n は data.js の VERSION と同じ数。has は [記号, 日本語, 英語] で、できるようになったことを短く書く */
 'use strict';
 const LOG = [
+  { v: '1.9.1', n: 59, on: '2027-01-02', has: [['hex', '通常アリーナのマップを、ゲームと同じ6つ（アリーナI〜VI・特殊）に。前に別のマップで保存した編成は、そのまま開ける', 'Arena now offers the same six maps as the game, Arena I to VI. Teams saved on other maps still open'], ['board', '殿堂アリーナのマップは、名前をやめて番号に', 'Supreme Arena maps now go by number instead of name']] },
   { v: '1.9', n: 58, on: '2027-01-02', has: [['turn', '配置の図に「反転」。自動編成の防衛は、ゲームの防衛の画面と同じ、相手側からの向きで出る', 'Flip button on every placement. Defense teams open in the same view as the defense screen in the game']] },
   { v: '1.8', n: 57, on: '2027-01-02', has: [['person', '知り合いに見せる記録に、ユーザー名。だれの記録か、グループの一覧で分かるように。前から見せている記録にも付けられる', 'User names on clears shared with friends, so the group can see whose clear it is. You can add yours to clears you already share']] },
   { v: '1.7', n: 56, on: '2027-01-02', has: [['star', '育成登録の一番上に「ピックアップ中」。新しい英雄を、ピックアップの間は探さずに登録できる', 'Rate-up heroes at the top of Add heroes, so you can add a new hero without searching while the rate-up is running']] },
