@@ -233,7 +233,7 @@ html[lang=en] .mi small { font-size: 9.5px; letter-spacing: -.03em; overflow-wra
 .strip .name { font-size: 17px; font-weight: 700; }
 .strip .btn { min-height: 44px; padding: 4px 12px; }
 .strip p { font-size: 14px; line-height: 1.5; }
-.acts { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin: 8px 8px 0; }
+.acts { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin: 8px 8px 0; }
 .acts .btn { flex-direction: column; gap: 2px; padding: 7px 2px 5px; font-size: 12px; line-height: 1.3; }
 .dots { display: flex; gap: 6px; } .dots i { width: 17px; height: 19px; background: #e2e6ef; clip-path: polygon(50% 0, 100% 25%, 100% 75%, 50% 100%, 0 75%, 0 25%); }
 .dots .on { background: var(--leaf); } .dots.foe { margin-top: 5px; } .dots.foe .on { background: #c2546a; }
@@ -491,7 +491,7 @@ div.field { display: grid; gap: 4px; font-size: 14px; color: var(--muted); } div
 @media (max-width: 380px) { html[lang=en] .arts button { gap: 6px; padding: 6px; font-size: 13.5px; letter-spacing: -.02em; } html[lang=en] .arts svg { width: 26px; height: 26px; } html[lang=en] .stack > .seg.slim button:has(small) { font-size: 11px; letter-spacing: -.03em; padding: 0 2px; } html[lang=en] .slots.six .face { font-size: 10px; letter-spacing: -.04em; } }
 @media (max-width: 380px) { html[lang=en] .fight .art, html[lang=en] .team .art { font-size: 14px; letter-spacing: -.03em; overflow-wrap: normal; gap: 4px; } html[lang=en] .art svg { width: 22px; height: 22px; } }
 /* 配置の図 */
-.board.place { display: block; width: 100%; max-width: 420px; margin: 6px auto 0; } .place [data-a] { cursor: pointer; } .offs.who { margin-top: 6px; } .chip.in { border-color: #9fdcc3; background: #e2f6ed; } .filmrow + .scanin { margin-top: 8px; }
+.place.turned > g { transform: translate(var(--x), var(--y)); } .board.place { display: block; width: 100%; max-width: 420px; margin: 6px auto 0; } .place [data-a] { cursor: pointer; } .offs.who { margin-top: 6px; } .chip.in { border-color: #9fdcc3; background: #e2f6ed; } .filmrow + .scanin { margin-top: 8px; }
 .phases { display: grid; gap: 8px; }
 /* 読めるスクショの見本 */
 .eg h4 { display: flex; align-items: center; gap: 8px; margin: 4px 0 10px; font-size: 15px; } .eg h4 svg { color: var(--leaf); } .eg p + h4 { margin-top: 16px; } .eg h4 + .small { margin: 0; } .plhint { margin: 8px 0; } .plhint b { color: #0d6a48; } .chip.pick small { font-size: 12px; }
@@ -557,3 +557,4 @@ div.field { display: grid; gap: 4px; font-size: 14px; color: var(--muted); } div
 .by { display: flex; align-items: center; gap: 6px; min-width: 0; margin: 4px 0 2px; font-size: 15px; } .by svg { flex: none; color: var(--leaf); } .by b, .byme span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; unicode-bidi: isolate; } .by.muted b { font-weight: 500; } .by small { flex: none; }
 .chip.byme { justify-self: start; display: inline-flex; align-items: center; gap: 6px; max-width: 100%; } .byme svg { flex: none; } .pickrow span { min-width: 0; } .pickrow b { overflow-wrap: anywhere; } .pickrow > small { flex: none; margin-left: auto; }
 .flag .btn { flex: none; white-space: nowrap; }
+/* 反転 */ .turn { color: var(--green); } .cap small { margin-left: 4px; font-size: 12.5px; font-weight: 400; }
