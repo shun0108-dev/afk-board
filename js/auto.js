@@ -8,7 +8,7 @@ const PRESETS = { duel: [L('ギルド対決', 'Guild Duel'), ['arena-1', 'sa-1',
 const LEVELS = { '-15': L('格下', 'Low'), 0: L('同格', 'Same'), 15: L('格上', 'High') };
 /* foes と grow は、0〜4 が1人目（相手A）の第1〜第5、5〜9 が2連戦の2人目（相手B）の第1〜第5。arts は相手の残響（見るだけで、計算には入らない）。two は頂上リーグの2連戦 */
 const SECOND = 5;
-const newAuto = () => ({ mode: 'arena', two: false, def: false, n: 1, lv: 0, map: 'arena-1', count: 3, kind: 'free', free: null, maps: Array(5).fill('arena-1'), foes: Array.from({ length: 10 }, () => []), grow: Array.from({ length: 10 }, () => ({})), arts: Array(10).fill(''), off: [] });
+const newAuto = () => ({ mode: 'arena', two: false, def: false, n: 1, lv: 0, map: 'arena-1', count: 3, kind: 'free', free: null, maps: Array(5).fill('arena-1'), foes: Array.from({ length: 10 }, () => []), grow: Array.from({ length: 10 }, () => ({})), arts: Array(10).fill(''), off: [], turn: [false, true] });
 const okHero = h => h === 'Twins' || (Object.hasOwn(PIECE, h) && !PIECE[h].mark && !PAIRS[h]);
 const cleanAuto = a => {
   const d = newAuto(); if (!a || typeof a !== 'object') return d;
@@ -16,8 +16,10 @@ const cleanAuto = a => {
   const five = l => d.maps.map((m, i) => okId(l?.[i]) ? nowName('map', l[i]) : m), fits = k => PRESETS[k][1].length === count && PRESETS[k][1].every((m, i) => m === a.maps?.[i]);
   /* 前の版には kind がなく、初めの形がギルド対決だった。触っていないその形は、フリー編成の初めの形にする */
   const kind = a.kind === 'free' || has(PRESETS, a.kind) ? a.kind : fits('statue') ? 'statue' : 'free', fresh = !a.kind && fits('duel'), was = obj(a.free);
-  return { mode, two: a.two === true, def: a.def === true, count, n: MODES[mode][1] || count, kind, free: [1, 2, 3, 4, 5].includes(was.n) ? { n: was.n, maps: five(was.maps) } : null, maps: fresh ? d.maps : five(a.maps), lv: LEVELS[a.lv] ? +a.lv : 0, map: okId(a.map) ? a.map : d.map, foes: d.foes.map((_, i) => [...new Set(Array.isArray(a.foes?.[i]) ? a.foes[i].filter(okHero) : [])].slice(0, 5)), grow: d.grow.map((_, i) => cleanRoster(a.grow?.[i], 3)), arts: d.arts.map((_, i) => ARTIFACTS.includes(nowName('art', a.arts?.[i])) ? nowName('art', a.arts[i]) : ''), off: Array.isArray(a.off) ? a.off.filter(okHero) : [] };
+  return { mode, two: a.two === true, def: a.def === true, count, n: MODES[mode][1] || count, kind, free: [1, 2, 3, 4, 5].includes(was.n) ? { n: was.n, maps: five(was.maps) } : null, maps: fresh ? d.maps : five(a.maps), lv: LEVELS[a.lv] ? +a.lv : 0, map: okId(a.map) ? a.map : d.map, foes: d.foes.map((_, i) => [...new Set(Array.isArray(a.foes?.[i]) ? a.foes[i].filter(okHero) : [])].slice(0, 5)), grow: d.grow.map((_, i) => cleanRoster(a.grow?.[i], 3)), arts: d.arts.map((_, i) => ARTIFACTS.includes(nowName('art', a.arts?.[i])) ? nowName('art', a.arts[i]) : ''), off: Array.isArray(a.off) ? a.off.filter(okHero) : [], turn: [a.turn?.[0] === true, a.turn?.[1] !== false] };
 };
+/* 図の向き。攻めは自分側から、防衛はゲームの防衛の画面と同じ相手側から。反転すると、攻めと防衛で別々に覚える */
+const autoTurn = () => db.auto.turn[+isDef()];
 const isTwo = () => db.auto.mode === 'peak' && db.auto.two;
 /* 防衛。頂上リーグは両方が同時に編成を決めるので、攻めと防衛の区別がない */
 const isDef = () => db.auto.mode !== 'peak' && db.auto.def;
@@ -80,7 +82,7 @@ function autoPage() {
     const t = a.foes[i], who = `${nth(i % SECOND)} ${two ? foeName(i) + ' ' : ''}`;
     return `<button type="button" class="vs" data-a="foe" data-v="${i}" aria-label="${esc(`${who}${L('対戦相手を選択', 'Choose enemy heroes')}`)}"><b>${two ? mark(i < SECOND ? 'A' : 'B') : svg('sword', 18)}${foeName(i)}${a.arts[i] && t.length ? `<span class="foeart">${artIcon(a.arts[i], 20)}${two ? '' : `<span>${esc(artName(a.arts[i]))}</span>`}</span>` : ''}</b><span class="medals">${Array.from({ length: 5 }, (_, j) => t[j] ? tagged(t[j], a.grow[i][t[j]]) : `<i class="medal none">${j === t.length ? svg('plus', 16) : ''}</i>`).join('')}</span></button>${t.length ? `<button type="button" class="wipe" data-a="foewipe" data-v="${i}" aria-label="${esc(`${who}${L('相手をリセット', 'Reset enemies')}`)}">${svg('trash', 15)}${L('リセット', 'Reset')}</button>` : ''}`; };
   const fight = i => {
-    const m = maps[i], pic = `${boardSVG(EMPTY, { map: mapOf(m), mini: true })}<small>${esc(mapOf(m).name.replace('Supreme Arena', 'SA'))}</small>`;
+    const m = maps[i], pic = `${boardSVG(EMPTY, { map: mapOf(m), mini: true, turn: autoTurn() })}<small>${esc(mapOf(m).name.replace('Supreme Arena', 'SA'))}</small>`;
     return `<div class="fight">${MODES[a.mode][2] || a.mode === 'hall' && (thisWeek() || nextWeek()) ? `<div class="thumb">${pic}</div>` : `<button type="button" class="thumb" data-a="amap" data-v="${i}" aria-label="${esc(`${nth(i)} ${L('マップを変更', 'Change map')} ${mapOf(m).name}`)}">${pic}</button>`}
       ${def ? '' : two ? `<div class="pairup">${[i, i + SECOND].map(k => `<div>${vs(k)}</div>`).join('')}</div>` : vs(i)}</div>`; };
   return `${headBar(L('編成作成', 'Build'), 'build', `<button type="button" class="btn onbar" data-a="tab" data-v="roster" aria-label="${L('育成登録', 'Add heroes')}">${svg('person', 20)}${owned() ? `<span class="num">${owned()}</span>` : `<span>${L('育成登録', 'Add heroes')}</span>`}</button>`)}<div class="stack">
@@ -122,19 +124,19 @@ const spiritTag = team => { const s = spiritsFor(team); return `<p class="ghosts
 const GAP = .2;   // 2人との勝率の差がこれ以上なら「A向き」「B向き」を出す
 let cards = {};   // マップを開いている編成
 function teamCard(t, i) {
-  const g = GROUP[t.x.g], n = t.x.w + t.x.l, a = db.auto, m = mapOf(t.map), f = { ...newDraft(t.map), ally: t.at, art: t.art.n };
+  const g = GROUP[t.x.g], n = t.x.w + t.x.l, a = db.auto, m = mapOf(t.map), f = { ...newDraft(t.map), ally: t.at, art: t.art.n, turn: !result.sample && autoTurn() };
   const cut = Math.max(0, Math.min(...m.ally.map(x => POS[x].r)) * 78 - 4), demo = result.sample, on = !demo && (cards[i] ?? a.n === 1);
   return `<section class="team"><div class="head"><button type="button" class="thumb" data-a="showmap" data-v="${i}" aria-expanded="${on}" aria-label="${esc(`${nth(i)} ${L('配置', 'Placement')}`)}">${boardSVG(f, { mini: true })}${a.n > 1 && !demo ? `<b class="no num">${i + 1}</b>` : ''}</button>
       <div class="grow"><p class="art cap">${a.mode === 'arena' && !demo ? `<button type="button" class="btn artbtn" data-a="teamart" data-v="${i}">${t.art.n ? artTag(t.art.n, 26) : L('残響を選ぶ', 'Pick artifact')}</button>` : t.art.n ? artTag(t.art.n, 26) : ''}${info('team')}</p>${n ? `${wl(t.x.w, t.x.l, L('この5人の記録', 'Record of these five'))}<small class="rec">${L('この5人の記録', 'these five')}</small>` : `<div class="dim">${wl(g.w, g.l, L('似た型の記録', 'Record of similar teams'))}<small>${L('似た型の記録', 'similar teams')}</small></div>`}${[[result.kinds[i], t.v, 'A'], [t.b && result.kinds2[i], t.b?.v, 'B']].map(([k, v, s]) => k && v ? `<div class="row small">${t.b ? mark(s) : svg('sword', 16)}<span class="grow">${wl(v[0], v[1], t.b ? L(`相手${s}との記録`, `Record against enemy ${s}`) : L('この相手との記録', 'Record against this enemy'))}</span></div>` : '').join('')}</div>
       ${t.b ? `<div class="abs">${[['A', t.p], ['B', t.b.p]].map(([s, p]) => `<span class="${tone(p)}">${mark(s)}<b class="num">${pc(p)}</b></span>`).join('')}${Math.abs(t.p - t.b.p) >= GAP ? `<small>${t.p > t.b.p ? L('A向き', 'Best vs A') : L('B向き', 'Best vs B')}</small>` : ''}</div>` : ring(t.p, L('勝率の見込み', 'Estimated win rate'))}</div>
     ${a.mode === 'arena' || demo ? '' : spiritTag(t.x.team)}
     <div class="five">${t.x.team.map(h => face(h, 'off', L('外して再編成', 'remove and rebuild'), (demo || db.roster)[h])).join('')}</div>
-    ${on ? `<div class="cap"><b>${L('配置', 'Placement')}</b>${info('place')}</div>${boardSVG(f, { top: cut, noArt: true })}` : ''}
+    ${on ? `${sideCap(f.turn, 'turnauto', '', info('place'))}${boardSVG(f, { top: cut, noArt: true })}` : ''}
     ${demo ? '' : `<div class="three"><button type="button" class="btn" data-a="showmap" data-v="${i}">${svg('board', 20)}${on ? L('閉じる', 'Hide') : L('配置', 'Placement')}</button><button type="button" class="btn" data-a="charm" data-v="${i}">${svg('gem', 20)}${L('アクセサリ', 'Accessories')}</button><button type="button" class="btn" data-a="toboard" data-v="${i}">${svg('swap', 20)}${L('編集・保存', 'Edit, save')}</button></div>`}</section>`;
 }
 const formFrom = (t, i) => {
   const a = db.auto, foe = isDef() ? [] : a.foes[i] || [], foe2 = t.b ? a.foes[i + SECOND] : [], vs = (k, f) => f.length ? `\n${L('相手', 'vs')}${k && L('', ' ') + k} ${f.map(heroName).join(L('、', ', '))}` : '', set = a.n > 1 ? ((result.sets ||= {})[result.show] ||= uid()) : '';
-  return { ...newDraft(t.map), ally: { ...t.at }, art: t.art.n, mode: a.mode, set, no: set ? i : 0, setName: set ? setNameOf(a.mode, set) : '', note: `${isDef() ? L('防衛の見込み', 'Defense est.') : L('見込み', 'Est.')} ${t.b ? `A ${pc(t.p)}${L('、', ', ')}B ${pc(t.b.p)}` : pc(t.p)}${vs(t.b ? 'A' : '', foe)}${vs('B', foe2)}` };
+  return { ...newDraft(t.map), turn: autoTurn(), ally: { ...t.at }, art: t.art.n, mode: a.mode, set, no: set ? i : 0, setName: set ? setNameOf(a.mode, set) : '', note: `${isDef() ? L('防衛の見込み', 'Defense est.') : L('見込み', 'Est.')} ${t.b ? `A ${pc(t.p)}${L('、', ', ')}B ${pc(t.b.p)}` : pc(t.p)}${vs(t.b ? 'A' : '', foe)}${vs('B', foe2)}` };
 };
 
 /* 相手の英雄を選ぶ */
@@ -317,6 +319,7 @@ const autoAct = {
   amap: i => { mapSlot = +i; pickMap(); },
   mode: v => { const a = db.auto; a.mode = v; a.n = MODES[v][1] || a.count; result = null; store(); render(); },
   two: v => { db.auto.two = !!+v; result = null; store(); render(); },
+  turnauto: () => { const t = db.auto.turn, i = +isDef(); t[i] = !t[i]; store(); render(); },
   def: v => { db.auto.def = v === '1'; result = null; store(); render(); },
   lv: v => { db.auto.lv = +v; store(); if (result && !result.busy) autoSoon(); else render(); },
   /* 英雄がまだいないときは、計算せずに登録へ案内する */

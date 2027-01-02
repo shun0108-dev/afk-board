@@ -153,7 +153,9 @@ const whoAt = (v, s) => { if (s.who) return s.who; const left = placed(v.c).filt
 
 /* 楔は、セレスチアルとカタストロフを合わせて3体いると出る。ほかは、同じ勢力3体で出る幻霊 */
 const plSpirit = c => placed(c).filter(h => h !== 'Lailah' && ['セレスチアル', 'カタストロフ'].includes(facOf(h))).length > 2 ? 'wedge' : 'ghost';
-/* 配置の図。上が敵側 */
+/* 配置の図。上が敵側。反転は、開いている箱を閉じずに、出ている図のマスだけを動かす */
+let plTurn = false;
+const plBar = () => `<div class="cap">${turnBtn('turnplace')}</div>`;
 function placeSVG(c, o = {}) {
   clipNo++; const at = c.pos || {}, foes = c.foes || [], wed = c.wed || [];
   const cells = TILES.map(t => {
@@ -162,11 +164,11 @@ function placeSVG(c, o = {}) {
     if (f) g += `<clipPath id="${clipOf(t)}"><polygon points="${hex(cx, cy, 45)}"/></clipPath><image href="${f}" x="${cx - 42}" y="${cy - 56}" width="84" height="96" preserveAspectRatio="xMidYMid slice" clip-path="url(#${clipOf(t)})"/>`;
     else if (h) g += label([...p.name].slice(0, 3).join(''), cx, cy, 24, 72, 'fill="#fff" font-weight="700"');
     if (w || foe) g += `<g transform="translate(${cx - 25} ${cy - 25}) scale(2.080)" fill="none" stroke="${w ? '#ffcf6b' : '#ffd9d6'}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${SVGS[w ? plSpirit(c) : 'sword']}</g>`;
-    return `<g${o.tap ? ` data-a="sttile" data-v="${t}" role="button" tabindex="0" aria-label="${h ? esc(heroName(h)) : foe ? L('敵', 'Enemy') : w ? plSpirit(c) === 'wedge' ? L('楔', 'Wedge') : L('幻霊', 'Phantimal') : L('空き', 'Empty')} ${t}"` : ''}>${g}</g>`;
+    return `<g style="--x:${630 - 2 * cx}px;--y:${728 - 2 * cy}px"${o.tap ? ` data-a="sttile" data-v="${t}" role="button" tabindex="0" aria-label="${h ? esc(heroName(h)) : foe ? L('敵', 'Enemy') : w ? plSpirit(c) === 'wedge' ? L('楔', 'Wedge') : L('幻霊', 'Phantimal') : L('空き', 'Empty')} ${t}"` : ''}>${g}</g>`;
   });
-  return `<svg class="board place" viewBox="0 0 630 728" ${FONT}${o.tap ? ` role="group" aria-label="${L('配置', 'Placement')}"` : ` role="img" aria-label="${L('配置', 'Placement')}"`}>${cells.join('')}</svg>`;
+  return `<svg class="board place${plTurn ? ' turned' : ''}" viewBox="0 0 630 728" ${FONT}${o.tap ? ` role="group" aria-label="${L('配置', 'Placement')}"` : ` role="img" aria-label="${L('配置', 'Placement')}"`}>${cells.join('')}</svg>`;
 }
-const placeBox = (c, open) => Object.keys(c.pos || {}).length ? `<details class="box"${open ? ' open' : ''}><summary>${svg('board', 18)}${L('配置', 'Placement')}</summary>${placeSVG(c)}</details>` : '';
+const placeBox = (c, open) => Object.keys(c.pos || {}).length ? `<details class="box"${open ? ' open' : ''}><summary>${svg('board', 18)}${L('配置', 'Placement')}</summary>${plBar()}${placeSVG(c)}</details>` : '';
 /* 編成から出るはずの幻霊の数。楔は、セレスチアルとカタストロフを合わせて3体で2つ、ほかは同じ勢力3体で1つ */
 function plDue(names) { const n = {}; for (const h of names) if (h !== 'Lailah') { const f = ['セレスチアル', 'カタストロフ'].includes(facOf(h)) ? '楔' : facOf(h); n[f] = (n[f] || 0) + 1; } return Object.entries(n).reduce((a, [f, k]) => a + (k > 2 ? f === '楔' ? 2 : 1 : 0), 0); }
 /* 次に置くもの。何も読めていないときは、1体目から順に、マスを押すだけで置いていける。'@' は幻霊 */
@@ -177,9 +179,10 @@ function placeField(v) {
   const c = v.c, who = placed(c); if (!who.length) return ''; placeFit(v); const sel = plSel(v), due = Math.max(plDue(who), c.wed.length), ghost = plSpirit(c) === 'wedge' ? [svg('wedge', 20), L('楔', 'Wedge')] : [svg('ghost', 20), L('幻霊', 'Phantimal')];
   const wait = !!v.tiles && !!v.order?.some(h => !h), ask = (wait ? [] : v.spots || []).map((s, i) => `<div class="seen"><img src="${s.img}" alt="${L('編成画面の英雄', 'Hero on the board')}"><div><p class="small">${L('この英雄はだれ？', 'Who is this?')}</p><div class="offs">${whoAt(v, s).map(h => h === '' ? `<button type="button" class="chip pick" data-a="stwho" data-v="${i}|">${svg('ghost', 18)}${L('幻霊', 'Phantimal')}</button>` : `<button type="button" class="chip pick" data-a="stwho" data-v="${i}|${esc(h)}">${medal(h)}${nameHTML(shortName(h))}</button>`).join('')}</div></div></div>`).join('');
   return `<details class="box" data-k="stplace"${v.popen || ask ? ' open' : ''}><summary>${svg('board', 18)}${L('配置', 'Placement')}</summary>${ask}<div class="offs who">${who.map(h => `<button type="button" class="chip pick${Object.values(c.pos).includes(h) ? ' in' : ''}" data-a="stsel" data-v="${esc(h)}" aria-pressed="${sel === h}">${medal(h)}${nameHTML(shortName(h))}</button>`).join('')}${due ? `<button type="button" class="chip pick${c.wed.length >= due ? ' in' : ''}" data-a="stsel" data-v="@" aria-pressed="${sel === '@'}">${ghost[0]}${ghost[1]} <small class="num">${c.wed.length}/${due}</small></button>` : ''}</div>
-    <p class="small plhint">${wait ? L('先に、上の英雄を選んでください。並びは自動で入ります', 'Choose the hero above first. The placement then fills in') : sel ? L(`<b>${sel === '@' ? ghost[1] : nameHTML(shortName(sel))}</b>のいたマスを押す`, `Tap the tile of <b>${sel === '@' ? ghost[1] : nameHTML(shortName(sel))}</b>`) : `<span class="muted">${L('動かすときは、英雄を押してからマスを押す', 'To move one, tap a hero, then a tile')}</span>`}${wait || Object.keys(c.pos).length ? '' : `<span class="muted">${L('。空のままでも残せます', '. You can leave this empty')}</span>`}</p>${placeSVG(c, { tap: true, sel })}</details>`;
+    <p class="small plhint">${wait ? L('先に、上の英雄を選んでください。並びは自動で入ります', 'Choose the hero above first. The placement then fills in') : sel ? L(`<b>${sel === '@' ? ghost[1] : nameHTML(shortName(sel))}</b>のいたマスを押す`, `Tap the tile of <b>${sel === '@' ? ghost[1] : nameHTML(shortName(sel))}</b>`) : `<span class="muted">${L('動かすときは、英雄を押してからマスを押す', 'To move one, tap a hero, then a tile')}</span>`}${wait || Object.keys(c.pos).length ? '' : `<span class="muted">${L('。空のままでも残せます', '. You can leave this empty')}</span>`}</p>${plBar()}${placeSVG(c, { tap: true, sel })}</details>`;
 }
 const placeAct = {
+  turnplace: () => { plTurn = !plTurn; document.querySelectorAll('.board.place').forEach(b => b.classList.toggle('turned', plTurn)); },
   stsel: h => { keepStage(); view.popen = true; view.psel = view.psel === h ? '' : h; drawKeep(); },
   sttile: t => {
     keepStage(); const v = view, c = v.c, h = c.pos[t]; v.popen = true; v.psel = plSel(v);
